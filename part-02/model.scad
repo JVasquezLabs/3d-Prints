@@ -1,0 +1,256 @@
+d1 = 75;
+w1 = 1.0;
+gap = 0.5;
+tab_l1 = 18;
+tab_l2 = 9;
+tab_w = 14;
+tab_t = 3;
+
+h1 = 300;
+d_min = 0;
+w2 = 2.0;
+f1 = 0.50;
+f2 = 0.18;
+s_t = 3.0;
+s_o = 2.0;
+e_t = 1.0;
+e_l = 5.0;
+
+use_g = true;
+g_n = 6;
+g_h = 45;
+g_r = 16;
+g_t = 3.0;
+
+use_p = true;
+p_w = 5.2;
+p_h = 3.6;
+p_r = 0.55;
+p_x = 7.8;
+p_y = 8.0;
+p_a = 60;
+w3 = 5.0;
+f3 = 0.76;
+f4 = 0.91;
+f5 = 0.75;
+arc1 = 110;
+rot1 = 0;
+f6 = 0.17;
+f7 = 0.94;
+
+h2 = 25.4;
+
+part = "a"; // [a,b]
+facets = 88;
+samples = 48;
+
+$fn = facets;
+eps = 0.06;
+d2 = d1 + 2*w1;
+tab_l = part=="a" ? tab_l2 : tab_l1;
+d3 = max(d_min, d2 + 2*s_o);
+R = d3/2;
+r1 = d1/2 - gap;
+r2 = r1 - tab_t - 0.8;
+drop = max(tab_l,e_l);
+
+function fr(z,h,r)=
+    let(t=max(0,min(1,(z/h-f1)/(1-f1))))
+    r*(f2+(1-f2)*cos(90*t));
+module solid_a(h,r) {
+    rotate_extrude(convexity=10) polygon(
+        points=concat([[0,0]],
+                      [for(i=[0:samples])
+                       [fr(h*i/samples,h,r),h*i/samples]],
+                      [[0,h]]));
+}
+
+module shell() {
+    difference() {
+        solid_a(h1,R);
+        translate([0,0,-eps])
+            solid_a(h1-w2+eps,R-w2);
+    }
+}
+
+module ring() {
+    union() {
+        translate([0,0,-s_t])
+        difference() {
+            cylinder(h=s_t+0.9,r=R);
+            translate([0,0,-eps])
+                cylinder(h=s_t+0.9+2*eps,r=r2);
+        }
+
+        translate([0,0,-s_t-e_l])
+        difference() {
+            cylinder(h=e_l+0.9,r=R);
+            translate([0,0,-eps])
+                cylinder(h=e_l+0.9+2*eps,r=R-e_t);
+        }
+
+        ta = 2*asin(tab_w/(2*r1));
+        for (a=[30,150,270]) {
+            rotate([0,0,a-ta/2])
+            rotate_extrude(angle=ta,convexity=4)
+                translate([r1-tab_t,
+                           -s_t-tab_l])
+                    square([tab_t,tab_l+s_t+0.5]);
+        }
+    }
+}
+
+function ft(z) =
+    let(f=max(0,min(1,(f4-z/h1)/
+                      (f4-f3))))
+    w2+(w3-w2)*f;
+
+function fs(z) =
+    let(f=max(0,min(1,(z/h1-f3)/
+                      (f7-f3))))
+    1-(1-f5)*f;
+
+module pad() {
+    z0=h1*(f6-0.045);
+    z1=h1*min(0.97,f7+0.05);
+    steps=50;
+    arc=arc1+12;
+    rotate([0,0,90+rot1-arc/2])
+        rotate_extrude(angle=arc,convexity=10)
+            polygon(points=concat(
+                [for(i=[0:steps])
+                    let(z=z0+(z1-z0)*i/steps)
+                    [fr(z,h1,R)-0.30,z]],
+                [for(i=[steps:-1:0])
+                    let(z=z0+(z1-z0)*i/steps,
+                        blend=min(1,i/3,(steps-i)/3),
+                        t=w2+
+                            (ft(z)-w2)*blend)
+                    [fr(z,h1,R)-t,z]]
+            ));
+}
+
+module cut_a(s=1,length=24) {
+    linear_extrude(height=length,center=true,convexity=4)
+        offset(r=p_r*s,$fn=12)
+            offset(delta=-p_r*s)
+                polygon(points=[
+                    [p_h*s/2,0],
+                    [0,p_w*s/2],
+                    [-p_h*s/2,0],
+                    [0,-p_w*s/2]
+                ]);
+}
+
+module cuts_1() {
+    rows=max(2,floor(h1*(f7-f6)/p_y));
+    for(row=[0:rows-1]) {
+        z=h1*(f6+
+            (f7-f6)*(row+0.5)/rows);
+        r=fr(z,h1,R);
+        arc=arc1;
+        s=fs(z);
+        count=max(2,floor((arc*PI/180)*r/(p_x*s)));
+        st=(row%2==0) ? 0.25 : 0.75;
+        for(col=[0:count-1]) {
+            a=90+rot1-arc/2+arc*(col+st)/count;
+            rotate([0,0,a])
+                translate([r-ft(z)/2,0,z])
+                    rotate([0,90-p_a,0])
+                        cut_a(s);
+        }
+    }
+}
+
+module gussets() {
+    h=min(g_h,h1*0.15);
+    high_r=fr(h,h1,R)-w2;
+    for(i=[0:g_n-1]) {
+        rotate([0,0,360*i/g_n])
+        hull() {
+            translate([R-w2-g_r,-g_t/2,0])
+                cube([g_r+0.7,g_t,1.2]);
+            translate([high_r-0.2,-g_t/2,h-0.8])
+                cube([0.9,g_t,0.8]);
+        }
+    }
+}
+
+module part_b() {
+    difference() {
+        union() {
+            shell();
+            ring();
+            if (use_g) gussets();
+            if (use_p) pad();
+        }
+        if (use_p) cuts_1();
+    }
+}
+
+module cuts_2() {
+    m1 = 0.5;
+    m2 = 0.9;
+
+    hs = w3/2*tan(p_a)
+                + p_h/2/cos(p_a);
+    usable = h2 - m1 - m2 - 2*hs;
+    assert(usable>=0);
+    rows = floor(usable/p_y)+1;
+
+    length = (w3+2)/cos(p_a);
+    arc = arc1;
+    count = max(2,floor((arc*PI/180)*R/p_x));
+    for(row=[0:rows-1]) {
+        z = m1 + hs + usable/2 + (row-(rows-1)/2)*p_y;
+        st = (row%2==0) ? 0.25 : 0.75;
+        for(col=[0:count-1])
+            rotate([0,0,90+rot1-arc/2+arc*(col+st)/count])
+                translate([R-w3/2,0,z])
+                    rotate([0,90-p_a,0])
+                        cut_a(1,length);
+    }
+}
+
+module part_a() {
+    arc2 = arc1+12;
+    ring();
+    difference() {
+        union() {
+            difference() {
+                cylinder(h=h2,r=R);
+                translate([0,0,-eps])
+                    cylinder(h=h2+2*eps,r=R-w2);
+            }
+            if (use_p)
+                rotate([0,0,90+rot1-arc2/2])
+                    rotate_extrude(angle=arc2,convexity=4)
+                        translate([R-w3,0])
+                            square([w3-0.3,h2]);
+        }
+        if (use_p) cuts_2();
+    }
+}
+
+assert(d1>18 && d2>d1);
+assert(w2>0 && w2<R/3);
+assert(f1>=0 && f1<0.85 && f2>0.05 && f2<0.6);
+assert(tab_l1>0 && tab_l2>0 && w1>0 && tab_t>0 && gap>0);
+assert(r2>0 && r1-tab_t>=r2);
+assert(tab_w>0 && tab_w<r1);
+assert(e_t>0 && e_l>0 && R-e_t>d2/2);
+assert(g_n>=3 && g_h>0 && g_r>0 && g_t>0);
+assert(p_a>=0 && p_a<=65);
+assert(w3>=w2 && w3<R/3);
+assert(arc1>0 && arc1<=140);
+assert(p_w>0 && p_h>0 && p_r>0 &&
+       p_r<min(p_w,p_h)/4 &&
+       p_x>p_w && p_y>p_h/cos(p_a));
+assert(f3>=0.5 && f4>f3 && f4<=0.96);
+assert(f5>=0.5 && f5<=1);
+assert(f6>=0.10 && f7<=0.94 && f7>f6 && f7>f3);
+assert(part=="a" || part=="b");
+
+translate([0,0,s_t+drop])
+    if (part=="a") part_a();
+    else part_b();
