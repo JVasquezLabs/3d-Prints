@@ -38,7 +38,8 @@ rot1 = 0;
 f6 = 0.17;
 f7 = 0.94;
 
-h2 = 25.4;
+h2 = 36;
+p_a2 = 75;
 
 part = "a"; // [a,b]
 facets = 88;
@@ -46,6 +47,7 @@ samples = 48;
 
 $fn = facets;
 eps = 0.06;
+p_h2 = p_h*cos(p_a2)/cos(p_a);
 d2 = d1 + 2*w1;
 tab_l = part=="a" ? tab_l2 : tab_l1;
 d3 = max(d_min, d2 + 2*s_o);
@@ -130,14 +132,15 @@ module pad() {
             ));
 }
 
-module cut_a(s=1,length=24) {
+module cut_a(s=1,length=24,ph=p_h) {
+    pr=min(p_r,ph*0.22);
     linear_extrude(height=length,center=true,convexity=4)
-        offset(r=p_r*s,$fn=12)
-            offset(delta=-p_r*s)
+        offset(r=pr*s,$fn=12)
+            offset(delta=-pr*s)
                 polygon(points=[
-                    [p_h*s/2,0],
+                    [ph*s/2,0],
                     [0,p_w*s/2],
-                    [-p_h*s/2,0],
+                    [-ph*s/2,0],
                     [0,-p_w*s/2]
                 ]);
 }
@@ -192,13 +195,13 @@ module cuts_2() {
     m1 = 0.5;
     m2 = 0.9;
 
-    hs = w3/2*tan(p_a)
-                + p_h/2/cos(p_a);
+    hs = w3/2*tan(p_a2)
+                + p_h2/2/cos(p_a2);
     usable = h2 - m1 - m2 - 2*hs;
     assert(usable>=0);
     rows = floor(usable/p_y)+1;
 
-    length = (w3+2)/cos(p_a);
+    length = (w3+2)/cos(p_a2);
     arc = arc1;
     count = max(2,floor((arc*PI/180)*R/p_x));
     for(row=[0:rows-1]) {
@@ -207,8 +210,8 @@ module cuts_2() {
         for(col=[0:count-1])
             rotate([0,0,90+rot1-arc/2+arc*(col+st)/count])
                 translate([R-w3/2,0,z])
-                    rotate([0,90-p_a,0])
-                        cut_a(1,length);
+                    rotate([0,90-p_a2,0])
+                        cut_a(1,length,p_h2);
     }
 }
 
@@ -241,6 +244,7 @@ assert(tab_w>0 && tab_w<r1);
 assert(e_t>0 && e_l>0 && R-e_t>d2/2);
 assert(g_n>=3 && g_h>0 && g_r>0 && g_t>0);
 assert(p_a>=0 && p_a<=65);
+assert(p_a2>=0 && p_a2<=78 && p_y>p_h2/cos(p_a2));
 assert(w3>=w2 && w3<R/3);
 assert(arc1>0 && arc1<=140);
 assert(p_w>0 && p_h>0 && p_r>0 &&
