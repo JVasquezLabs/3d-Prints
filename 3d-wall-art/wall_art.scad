@@ -1,13 +1,13 @@
-// 3D wall art: parametric ribs on hook-on rails. All dimensions in mm.
+// 3D wall art: parametric ribs on hook-on cassettes. All dimensions in mm.
 //
-// - Ribs hang on the upper rails: each slot has a 45-degree lip that fits
-//   a notch in the back of the rib. The lower rails keep ribs straight.
+// - Ribs hang on the upper cassettes: each slot has a 45-degree lip that fits
+//   a notch in the back of the rib. The lower cassettes keep ribs straight.
 // - To fit a rib: hold it hook_lift high, push it in, then lower it.
 // - Every part prints flat without supports.
 // - Print the fit test first and adjust fit_clearance if needed.
 
 /* [Export] */
-part = "test_upper_rail"; // [test_upper_rail,test_lower_rail,upper_rail,lower_rail,test_rib_piece,rib,assembly,all_ribs,all_rails]
+part = "fit_test_hook"; // [fit_test_hook,fit_test_guide,upper_hook_cassette,lower_guide_cassette,fit_test_coupon,rib,assembly,all_ribs,all_cassettes]
 rib_number = 0; // [0:4]
 first_test_rib = 44; // [0:75]
 
@@ -27,10 +27,10 @@ folds = [
   [[720,600,575,690,840,960],[6,13,15,13,8,0]],
   [[210,345,225,120,190,260],[16,19,17,15,14,12]],
   [[400,430,450,490,650,900],[0,0,4,14,20,20]]];
+// Bottom edge heights at 0,20,40,60,80,100% of the width
 edge_heights = [70,160,70,3,65,115];
 fold_crisp = 24;        // drop length on the lower side of each crest
 fold_soft = 105;        // fade length on the upper side
-// Bottom edge high and low points: [fraction of width, height]
 
 
 /* [Mounting] */
@@ -109,7 +109,7 @@ module hook_notch()
             [[lo,slot_back-1],[hook_seat-1,slot_back-1],[hook_seat+hook_depth+hook_gap,z],[lo,z]]);
 
 // Rear-mounted comb rail. hook=true for the upper rail.
-module rail(n,hook=false) {
+module cassette(n,hook=false) {
     if(hook) for(i=[0:n-1]) translate([(i+0.5)*pitch,0,0]) hook_lip();
     width = n*pitch;
     difference() {
@@ -164,7 +164,7 @@ module rib(i) {
 }
 
 // Short piece around the notch, for testing the hook fit.
-module rib_piece(i) {
+module coupon(i) {
     difference() {
         rib_profile(i,upper_rail_y-18,upper_rail_y+rail_height+6);
         hook_notch();
@@ -176,35 +176,35 @@ module rib_print(i, short=false) {
     translate([100,short ? -(upper_rail_y-18) : -bottom(i),
                rib_thickness/2])
         rotate([0,-90,0])
-            if(short) rib_piece(i); else rib(i);
+            if(short) coupon(i); else rib(i);
 }
 
-// Rail laid on its rear face for printing, long direction along Y.
-module rail_print(n,hook) {
+// Cassette laid on its rear face for printing, long direction along Y.
+module cassette_print(n,hook) {
     translate([rail_height,0,0])
-        rotate([0,0,90]) rail(n,hook);
+        rotate([0,0,90]) cassette(n,hook);
 }
 
 module assembly() {
     color("DimGray") {
-        translate([0,lower_rail_y,0]) rail(test_slots);
-        translate([0,upper_rail_y,0]) rail(test_slots,true);
+        translate([0,lower_rail_y,0]) cassette(test_slots);
+        translate([0,upper_rail_y,0]) cassette(test_slots,true);
     }
     for(j=[0:4])
         color([0.17+j*0.025,0.17+j*0.025,0.17+j*0.025])
             translate([(j+0.5)*pitch,0,0]) rib(first_test_rib+j);
 }
 
-if(part=="test_upper_rail") rail_print(test_slots,true);
-else if(part=="test_lower_rail") rail_print(test_slots,false);
-else if(part=="upper_rail") rail_print(full_slots,true);
-else if(part=="lower_rail") rail_print(full_slots,false);
-else if(part=="test_rib_piece") rib_print(first_test_rib+rib_number,true);
+if(part=="fit_test_hook") cassette_print(test_slots,true);
+else if(part=="fit_test_guide") cassette_print(test_slots,false);
+else if(part=="upper_hook_cassette") cassette_print(full_slots,true);
+else if(part=="lower_guide_cassette") cassette_print(full_slots,false);
+else if(part=="fit_test_coupon") rib_print(first_test_rib+rib_number,true);
 else if(part=="rib") rib_print(first_test_rib+rib_number);
 else if(part=="assembly") assembly();
 else if(part=="all_ribs")
     for(i=[0:total_ribs-1]) translate([(i+0.5)*pitch,0,0]) rib(i);
-else if(part=="all_rails")
+else if(part=="all_cassettes")
     for(x=[0,1], y=[lower_rail_y,upper_rail_y])
-        translate([x*art_width/2,y,0]) rail(full_slots,y==upper_rail_y);
+        translate([x*art_width/2,y,0]) cassette(full_slots,y==upper_rail_y);
 else assert(false,"Unknown part");
