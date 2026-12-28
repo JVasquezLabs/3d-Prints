@@ -4,7 +4,7 @@ Parametric wall art made of 80 ribs that hang on hook-on cassettes. Overall size
 
 | Files | Print |
 |---|---|
-| `fit_test/`: hook, guide, coupon | 1 of each, first |
+| `fit_test/`: hook, coupon | 1 of each, first |
 | `cassettes/upper_hook_cassette_print_2.stl` | 2 |
 | `cassettes/lower_guide_cassette_print_2.stl` | 2 |
 | `ribs/rib_01.stl` to `rib_80.stl` | 1 of each, numbered left to right from the front |
