@@ -41,7 +41,16 @@ f7 = 0.94;
 h2 = 36;
 p_a2 = 75;
 
-part = "a"; // [a,b]
+// Two-piece joint. The sleeve is fixed to the upper half and slides into the
+// lower half, on the side without holes. Its ends stop against the thick
+// holed wall, which sets the rotation.
+j_z = 18;      // cut height above the shoulder
+j_len = 8;     // overlap on each side of the cut
+j_t = 2.0;     // sleeve thickness
+j_gap = 0.2;   // clearance per side, to the wall and at the sleeve ends
+j_cham = 0.6;  // lead-in on the lower half, also clears elephant foot
+
+part = "a"; // [a,b,joint]
 facets = 88;
 samples = 48;
 
@@ -49,7 +58,7 @@ $fn = facets;
 eps = 0.06;
 p_h2 = p_h*cos(p_a2)/cos(p_a);
 d2 = d1 + 2*w1;
-tab_l = part=="a" ? tab_l2 : tab_l1;
+tab_l = part!="b" ? tab_l2 : tab_l1;
 d3 = max(d_min, d2 + 2*s_o);
 R = d3/2;
 r1 = d1/2 - gap;
@@ -253,8 +262,58 @@ assert(p_w>0 && p_h>0 && p_r>0 &&
 assert(f3>=0.5 && f4>f3 && f4<=0.96);
 assert(f5>=0.5 && f5<=1);
 assert(f6>=0.10 && f7<=0.94 && f7>f6 && f7>f3);
-assert(part=="a" || part=="b");
+module j_sleeve() {
+    ro = R-w2;
+    a0 = arc1+12 + 2*asin(j_gap/(ro-j_t));
+    rotate([0,0,90+rot1+a0/2])
+        rotate_extrude(angle=360-a0,convexity=4)
+            polygon([
+                [ro-j_gap-j_t, j_z-j_len],
+                [ro-j_gap-0.6, j_z-j_len],
+                [ro-j_gap,     j_z-j_len+0.6],
+                [ro-j_gap,     j_z],
+                [ro+0.3,       j_z],
+                [ro+0.3,       j_z+j_len+j_t+j_gap+0.3],
+                [ro-j_gap-j_t, j_z+j_len]
+            ]);
+}
 
-translate([0,0,s_t+drop])
+module joint_lower() {
+    difference() {
+        intersection() {
+            part_a();
+            translate([-100,-100,-100]) cube([200,200,100+j_z]);
+        }
+        // Lead-in on the plain wall only
+        difference() {
+            translate([0,0,j_z-j_cham])
+                cylinder(h=j_cham+eps,r1=R-w2,r2=R-w2+j_cham+eps);
+            rotate([0,0,90+rot1-(arc1+12)/2])
+                rotate_extrude(angle=arc1+12)
+                    square([R+1,h2]);
+        }
+    }
+}
+
+module joint_upper() {
+    intersection() {
+        part_a();
+        translate([-100,-100,j_z]) cube([200,200,100]);
+    }
+    j_sleeve();
+}
+
+// Both halves laid out for printing: lower half on its cut face with the
+// tabs up, upper half on its rim with the sleeve up.
+module joint_plate() {
+    translate([-(R+10),0,j_z]) rotate([180,0,0]) joint_lower();
+    translate([R+10,0,h2]) rotate([180,0,0]) joint_upper();
+}
+
+assert(part=="a" || part=="b" || part=="joint");
+assert(j_z-j_len>1 && j_z+j_len+j_t+j_gap+0.3<h2);
+
+if (part=="joint") joint_plate();
+else translate([0,0,s_t+drop])
     if (part=="a") part_a();
     else part_b();
