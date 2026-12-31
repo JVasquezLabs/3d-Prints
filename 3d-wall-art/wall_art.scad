@@ -7,7 +7,7 @@
 // - Print the fit test first and adjust fit_clearance if needed.
 
 /* [Export] */
-part = "fit_test_hook"; // [fit_test_hook,fit_test_guide,upper_hook_cassette,lower_guide_cassette,fit_test_coupon,rib,assembly,all_ribs,all_cassettes]
+part = "fit_test_hook"; // [fit_test_plate,fit_test_hook,fit_test_guide,upper_hook_cassette,lower_guide_cassette,fit_test_coupon,rib,assembly,all_ribs,all_cassettes]
 rib_number = 0; // [0:4]
 first_test_rib = 44; // [0:75]
 
@@ -185,6 +185,13 @@ module cassette_print(n,hook) {
         rotate([0,0,90]) cassette(n,hook);
 }
 
+// One test cassette and three coupons on one plate, centered on the origin.
+module fit_test_plate() {
+    translate([-rail_height/2,-test_slots*pitch/2,0]) cassette_print(test_slots,true);
+    for(p=[[60,-55],[60,3],[-20,-26]])   // [x of flat back, y start]
+        translate([p[0]-(100-rib_back),p[1],0]) rib_print(first_test_rib,true);
+}
+
 module assembly() {
     color("DimGray") {
         translate([0,lower_rail_y,0]) cassette(test_slots);
@@ -207,4 +214,5 @@ else if(part=="all_ribs")
 else if(part=="all_cassettes")
     for(x=[0,1], y=[lower_rail_y,upper_rail_y])
         translate([x*art_width/2,y,0]) cassette(full_slots,y==upper_rail_y);
+else if(part=="fit_test_plate") fit_test_plate();
 else assert(false,"Unknown part");
