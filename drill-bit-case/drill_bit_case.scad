@@ -1,19 +1,18 @@
-// Screw-top case for about a dozen 6 to 7 in. spade bits. All dimensions in mm.
+// Screw-top case for about a dozen 6 in. spade bits. All dimensions in mm.
 // Bits stand loose in the body. Both parts print without supports.
 
 /* [Export] */
 part = "assembled"; // [body, cap, fit_test, assembled]
 
 /* [Size] */
-bit_length = 177.8; // longest bit, end to end (7 in.)
-inner_r = 31;       // 12 blades of 3/4 in. stacked 2 x 6 need 28
+inside_length = 158.75; // 6.25 in.
+outside_d = 69.85;      // 2.75 in., across the corners of the collar
 seat = 105;         // where the body and cap meet; 6 in. bits stick out of the neck
-headroom = 3;       // space above the longest bit
 
 /* [Strength] */
 wall = 1.8;
 floor_t = 4;       // both ends, which take the hit when the case is dropped
-neck_wall = 2.2;
+neck_wall = 2.0;
 collar_wall = 2.2; // thinnest wall outside the cap's thread
 
 /* [Thread] */
@@ -24,16 +23,17 @@ thread_gap = 0.4; // radial clearance; raise it if the cap is tight
 /* [Hidden] */
 neck_h = 15;
 collar_h = 16;
+sides = 16; // on the collar, for grip and so the case doesn't roll
+collar_r = outside_d / 2 * cos(180 / sides); // to the flats
+neck_r = collar_r - collar_wall - thread_gap - thread_depth;
+inner_r = neck_r - neck_wall; // 12 blades of 3/4 in. stacked 2 x 6 need 27.7
 outer_r = inner_r + wall;
-neck_r = inner_r + neck_wall;
-collar_r = neck_r + thread_depth + thread_gap + collar_wall; // to the flats
-cap_in = floor_t + bit_length + headroom;
+cap_in = floor_t + inside_length;
 total_h = cap_in + floor_t;
 eps = 0.01;
 $fn = 90;
 
-// 12-sided, for grip and so the case doesn't roll
-module collar(h, r = collar_r) cylinder(r = r / cos(15), h = h, $fn = 12);
+module collar(h, r = collar_r) cylinder(r = r / cos(180 / sides), h = h, $fn = sides);
 
 // Right-hand trapezoid thread with 45-degree flanks, as a solid core of radius r.
 // Its angle is fixed to z = 0, so the collars line up when the cap is closed.
@@ -84,7 +84,7 @@ module body() {
       cylinder(r1 = outer_r - 1, r2 = outer_r, h = 1);
       translate([0, 0, 1 - eps]) cylinder(r = outer_r, h = seat - 1);
       // Collar, on a 45-degree flare
-      flare = collar_r / cos(15) - outer_r;
+      flare = outside_d / 2 - outer_r;
       translate([0, 0, seat - 6]) collar(6);
       intersection() {
         translate([0, 0, seat - 6 - flare]) collar(flare + 1);
@@ -100,7 +100,7 @@ module body() {
 }
 
 module cap() {
-  flare = collar_r / cos(15) - outer_r;
+  flare = outside_d / 2 - outer_r;
   difference() {
     union() {
       translate([0, 0, seat]) collar(collar_h);
@@ -133,7 +133,7 @@ module fit_test() {
     body();
     translate([0, 0, seat - 2]) cylinder(r = 60, h = test_h + 2);
   }
-  translate([2 * collar_r + 8, 0, seat + test_h]) rotate([180, 0, 0]) intersection() {
+  translate([outside_d + 5, 0, seat + test_h]) rotate([180, 0, 0]) intersection() {
     cap();
     translate([0, 0, seat]) cylinder(r = 60, h = test_h);
   }
