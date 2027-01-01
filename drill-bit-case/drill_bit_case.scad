@@ -6,13 +6,13 @@ part = "assembled"; // [body, cap, fit_test, assembled]
 
 /* [Size] */
 inside_length = 158.75; // 6.25 in.
-outside_d = 69.85;      // 2.75 in., across the corners of the collar
+inner_r = 31;           // 12 blades of 3/4 in. stacked 2 x 6 need 27.7
 seat = 105;         // where the body and cap meet; 6 in. bits stick out of the neck
 
 /* [Strength] */
 wall = 1.8;
 floor_t = 4;       // both ends, which take the hit when the case is dropped
-neck_wall = 2.0;
+neck_wall = 2.2;
 collar_wall = 2.2; // thinnest wall outside the cap's thread
 
 /* [Thread] */
@@ -24,9 +24,9 @@ thread_gap = 0.4; // radial clearance; raise it if the cap is tight
 neck_h = 15;
 collar_h = 16;
 sides = 16; // on the collar, for grip and so the case doesn't roll
-collar_r = outside_d / 2 * cos(180 / sides); // to the flats
-neck_r = collar_r - collar_wall - thread_gap - thread_depth;
-inner_r = neck_r - neck_wall; // 12 blades of 3/4 in. stacked 2 x 6 need 27.7
+neck_r = inner_r + neck_wall;
+collar_r = neck_r + thread_depth + thread_gap + collar_wall; // to the flats
+outside_d = 2 * collar_r / cos(180 / sides); // across the corners
 outer_r = inner_r + wall;
 cap_in = floor_t + inside_length;
 total_h = cap_in + floor_t;
