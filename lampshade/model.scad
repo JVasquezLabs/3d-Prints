@@ -55,6 +55,8 @@ j_cham = 0.6;  // lead-in on the lower half, also clears elephant foot
 tube_id = 76;    // measured
 tube_wall = 1.5; // assumed
 
+fit_holes = false; // true adds the holes and their thicker wall to both options
+
 // Option 1: sleeve over the outside of the tube. The bore tapers, so it
 // still goes on if the tube is up to about 2 mm wider than assumed.
 o_len = 5;       // overlap
@@ -246,6 +248,8 @@ module cuts_2(extra=0) {
     }
 }
 
+holes_a = use_p && (fit_holes || (part!="over" && part!="plug"));
+
 module solid_body_a() {
     arc2 = arc1+12;
     difference() {
@@ -253,7 +257,7 @@ module solid_body_a() {
         translate([0,0,-eps])
             cylinder(h=h2+2*eps,r=R-w2);
     }
-    if (use_p)
+    if (holes_a)
         rotate([0,0,90+rot1-arc2/2])
             rotate_extrude(angle=arc2,convexity=4)
                 translate([R-w3,0])
@@ -263,7 +267,7 @@ module solid_body_a() {
 module body_a() {
     difference() {
         solid_body_a();
-        if (use_p) cuts_2();
+        if (holes_a) cuts_2();
     }
 }
 
@@ -336,7 +340,7 @@ module plug_base() {
             plug();
             solid_body_a();
         }
-        if (use_p) intersection() {
+        if (holes_a) intersection() {
             cuts_2(16);
             translate([-50,-50,0.02]) cube(100);
         }
