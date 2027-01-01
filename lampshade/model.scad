@@ -57,7 +57,7 @@ tube_wall = 1.5; // assumed
 
 // Option 1: sleeve over the outside of the tube. The bore tapers, so it
 // still goes on if the tube is up to about 2 mm wider than assumed.
-o_len = 12;      // overlap
+o_len = 5;       // overlap
 o_gap = 0.4;     // clearance on diameter at the seat
 o_flare = 2;     // extra bore diameter at the open end
 o_wall = 2;

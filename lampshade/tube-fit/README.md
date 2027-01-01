@@ -4,7 +4,7 @@ Two options for the base. Each replaces the joint test's lower half (the one wit
 
 | File | How it fits |
 |---|---|
-| `option1_over_tube.stl` | Slides 12 mm over the outside of the tube. No tabs or inner lip. |
+| `option1_over_tube.stl` | Slides 5 mm over the outside of the tube. No tabs or inner lip. |
 | `option2_tapered_plug.stl` | Plug that slides 15 mm into the opening, 73 mm at the tip to 75.6 mm at the top. A flat shoulder rests on the rim. |
 
 Sized for a tube with a 76 mm opening. Option 1 assumes 1.5 mm walls (79 mm outside). Its bore narrows from 81.4 mm to 79.4 mm, so a tube up to about 81 mm wide still goes on, but not all the way.
