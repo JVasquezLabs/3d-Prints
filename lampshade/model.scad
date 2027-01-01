@@ -67,7 +67,10 @@ o_seat = 37.5;   // inner radius of the ledge that rests on the rim
 c_tip = 73;      // tip diameter
 c_top = 75.6;    // diameter at the shoulder, just under tube_id
 c_len = 15;      // depth inside the tube
-c_wall = 2;
+c_band = 5;      // straight section below the shoulder, full contact
+c_wall = 4.4;    // wall at the rim, above and below. 2.2x the 2 mm shell, so
+                 // about 10x as stiff (thickness cubed)
+c_wall_tip = 2.5;
 
 part = "a"; // [a,b,joint,over,plug]
 facets = 88;
@@ -219,7 +222,7 @@ module part_b() {
     }
 }
 
-module cuts_2() {
+module cuts_2(extra=0) {
     m1 = 0.5;
     m2 = 0.9;
 
@@ -229,7 +232,7 @@ module cuts_2() {
     assert(usable>=0);
     rows = floor(usable/p_y)+1;
 
-    length = (w3+2)/cos(p_a2);
+    length = (w3+2)/cos(p_a2) + 2*extra;
     arc = arc1;
     count = max(2,floor((arc*PI/180)*R/p_x));
     for(row=[0:rows-1]) {
@@ -243,21 +246,23 @@ module cuts_2() {
     }
 }
 
-module body_a() {
+module solid_body_a() {
     arc2 = arc1+12;
     difference() {
-        union() {
-            difference() {
-                cylinder(h=h2,r=R);
-                translate([0,0,-eps])
-                    cylinder(h=h2+2*eps,r=R-w2);
-            }
-            if (use_p)
-                rotate([0,0,90+rot1-arc2/2])
-                    rotate_extrude(angle=arc2,convexity=4)
-                        translate([R-w3,0])
-                            square([w3-0.3,h2]);
-        }
+        cylinder(h=h2,r=R);
+        translate([0,0,-eps])
+            cylinder(h=h2+2*eps,r=R-w2);
+    }
+    if (use_p)
+        rotate([0,0,90+rot1-arc2/2])
+            rotate_extrude(angle=arc2,convexity=4)
+                translate([R-w3,0])
+                    square([w3-0.3,h2]);
+}
+
+module body_a() {
+    difference() {
+        solid_body_a();
         if (use_p) cuts_2();
     }
 }
@@ -311,27 +316,40 @@ module over_tube() {
     ]);
 }
 
-// Option 2, below the shoulder. The part above z = 0 joins the plug to the
-// wall at 45 degrees, and the light holes are cut through it.
+// Option 2: plug plus a thicker wall above the rim, up to just below the
+// joint sleeve. Inner slopes are 45 degrees, so it prints without supports.
 module plug() {
-    ri = c_top/2-c_wall;
+    ri = c_top/2-c_wall;        // inside the plug
+    rb = R-c_wall;              // inside the wall above the rim
+    zt = j_z-j_len-0.5;         // stay clear of the sleeve
+    rotate_extrude(convexity=6) polygon([
+        [R-w2+0.3, zt+0.3], [R-w2+0.3, 0], [c_top/2, 0], [c_top/2, -c_band],
+        [c_tip/2, -c_len], [c_tip/2-c_wall_tip, -c_len], [ri, -c_band],
+        [ri, 0], [rb, rb-ri], [rb, zt-(R-w2-rb)]
+    ]);
+}
+
+// The light holes go through the thicker wall too, but not into the plug.
+module plug_base() {
     difference() {
-        rotate_extrude(convexity=6) polygon([
-            [R-w2+0.3, R-w2-ri+1.3], [R-w2+0.3, 0], [c_top/2, 0], [c_tip/2, -c_len],
-            [c_tip/2-c_wall, -c_len], [ri, 0], [ri, 1]
-        ]);
-        intersection() {
-            cuts_2();
-            translate([-50,-50,0]) cube(100);
+        union() {
+            plug();
+            solid_body_a();
+        }
+        if (use_p) intersection() {
+            cuts_2(16);
+            translate([-50,-50,0.02]) cube(100);
         }
     }
 }
 
 module base_a() {
-    if (part=="over") over_tube();
-    else if (part=="plug") plug();
-    else ring();
-    body_a();
+    if (part=="plug") plug_base();
+    else {
+        if (part=="over") over_tube();
+        else ring();
+        body_a();
+    }
 }
 
 module joint_lower() {
