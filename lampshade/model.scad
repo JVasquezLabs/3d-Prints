@@ -63,10 +63,11 @@ o_flare = 2;     // extra bore diameter at the open end
 o_wall = 2;
 o_seat = 37.5;   // inner radius of the ledge that rests on the rim
 
-// Option 2: plain cone that wedges into the opening
-c_tip = 70;      // tip diameter
-c_len = 40;      // length from the tip up to the full lamp diameter
-c_wall = 2.5;    // wall at the tip
+// Option 2: short tapered plug with a flat shoulder that rests on the rim
+c_tip = 73;      // tip diameter
+c_top = 75.6;    // diameter at the shoulder, just under tube_id
+c_len = 15;      // depth inside the tube
+c_wall = 2;
 
 part = "a"; // [a,b,joint,over,plug]
 facets = 88;
@@ -310,12 +311,20 @@ module over_tube() {
     ]);
 }
 
-// Option 2, below the shoulder
+// Option 2, below the shoulder. The part above z = 0 joins the plug to the
+// wall at 45 degrees, and the light holes are cut through it.
 module plug() {
-    rotate_extrude(convexity=6) polygon([
-        [R-w2, 0.5], [R, 0.5], [R, 0], [c_tip/2, -c_len],
-        [c_tip/2-c_wall, -c_len], [R-w2, 0]
-    ]);
+    ri = c_top/2-c_wall;
+    difference() {
+        rotate_extrude(convexity=6) polygon([
+            [R-w2+0.3, R-w2-ri+1.3], [R-w2+0.3, 0], [c_top/2, 0], [c_tip/2, -c_len],
+            [c_tip/2-c_wall, -c_len], [ri, 0], [ri, 1]
+        ]);
+        intersection() {
+            cuts_2();
+            translate([-50,-50,0]) cube(100);
+        }
+    }
 }
 
 module base_a() {
