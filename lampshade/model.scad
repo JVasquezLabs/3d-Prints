@@ -50,7 +50,25 @@ j_t = 2.0;     // sleeve thickness
 j_gap = 0.2;   // clearance per side, to the wall and at the sleeve ends
 j_cham = 0.6;  // lead-in on the lower half, also clears elephant foot
 
-part = "a"; // [a,b,joint]
+// Tube fit options. Both replace the joint test's lower half and take the
+// same upper half.
+tube_id = 76;    // measured
+tube_wall = 1.5; // assumed
+
+// Option 1: sleeve over the outside of the tube. The bore tapers, so it
+// still goes on if the tube is up to about 2 mm wider than assumed.
+o_len = 12;      // overlap
+o_gap = 0.4;     // clearance on diameter at the seat
+o_flare = 2;     // extra bore diameter at the open end
+o_wall = 2;
+o_seat = 37.5;   // inner radius of the ledge that rests on the rim
+
+// Option 2: plain cone that wedges into the opening
+c_tip = 70;      // tip diameter
+c_len = 40;      // length from the tip up to the full lamp diameter
+c_wall = 2.5;    // wall at the tip
+
+part = "a"; // [a,b,joint,over,plug]
 facets = 88;
 samples = 48;
 
@@ -224,9 +242,8 @@ module cuts_2() {
     }
 }
 
-module part_a() {
+module body_a() {
     arc2 = arc1+12;
-    ring();
     difference() {
         union() {
             difference() {
@@ -278,10 +295,40 @@ module j_sleeve() {
             ]);
 }
 
+module part_a() {
+    ring();
+    body_a();
+}
+
+// Option 1, below the shoulder. z = 0 is the top of the tube.
+module over_tube() {
+    ri = (tube_id+2*tube_wall+o_gap)/2;
+    ro = ri+o_flare/2+o_wall;
+    rotate_extrude(convexity=6) polygon([
+        [R-w2, 1.5], [R-eps, 8], [R, 8], [ro, 0], [ro, -o_len],
+        [ri+o_flare/2, -o_len], [ri, 0], [o_seat, 0], [o_seat, 0.5]
+    ]);
+}
+
+// Option 2, below the shoulder
+module plug() {
+    rotate_extrude(convexity=6) polygon([
+        [R-w2, 0.5], [R, 0.5], [R, 0], [c_tip/2, -c_len],
+        [c_tip/2-c_wall, -c_len], [R-w2, 0]
+    ]);
+}
+
+module base_a() {
+    if (part=="over") over_tube();
+    else if (part=="plug") plug();
+    else ring();
+    body_a();
+}
+
 module joint_lower() {
     difference() {
         intersection() {
-            part_a();
+            base_a();
             translate([-100,-100,-100]) cube([200,200,100+j_z]);
         }
         // Lead-in on the plain wall only
@@ -310,10 +357,12 @@ module joint_plate() {
     translate([R+10,0,h2]) rotate([180,0,0]) joint_upper();
 }
 
-assert(part=="a" || part=="b" || part=="joint");
+assert(part=="a" || part=="b" || part=="joint" || part=="over" || part=="plug");
 assert(j_z-j_len>1 && j_z+j_len+j_t+j_gap+0.3<h2);
 
 if (part=="joint") joint_plate();
+else if (part=="over" || part=="plug")
+    translate([0,0,j_z]) rotate([180,0,0]) joint_lower();
 else translate([0,0,s_t+drop])
     if (part=="a") part_a();
     else part_b();
