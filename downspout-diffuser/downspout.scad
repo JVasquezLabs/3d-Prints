@@ -7,9 +7,10 @@ print_orientation = true;
 pipe_w     = 76.2;   // inside width, skinny side (bottom)
 pipe_h     = 109.6;  // inside height
 wall       = 2;
-sleeve_len = 50;     // overlap with the elbow
-throat_len = 10;     // enclosed length past the elbow, holds the stops
+throat_len = 7.5;    // enclosed length past the elbow, holds the stops
+sleeve_len = 1.75 * 25.4 - throat_len;  // overlap with the elbow, 1.75 in enclosed in total
 fan_len    = 65;
+fan_tilt   = 5;      // degrees the whole fan angles up from the sleeve
 fan_slope  = 0.348;  // side spread per mm of length, same as v3
 
 floor_in   = 7;      // floor thickness under the elbow
@@ -21,10 +22,11 @@ side_h_tip = 18;
 
 ridge_h     = 5;
 ridge_top   = 1.2;
+ridge_run   = 1.15;  // upstream slope, run over rise, printable with the fan tilted
 ridge_pitch = 10;
 ridge_rows  = 4;
 ridge_angle = 20;    // arms sweep downstream toward the sides
-ridge_y     = 55;    // first row
+ridge_y     = sleeve_len + 5;  // first row
 
 fin_h      = 12;
 fin_len    = 18;
@@ -94,7 +96,7 @@ module arm(y, x0, x1) {
     c = cos(ridge_angle);
     translate([0, y, surf(y)]) rotate([0, 0, ridge_angle]) translate([x0 / c, 0, 0])
         rotate([90, 0, 90]) linear_extrude((x1 - x0) / c)
-            polygon([[-ridge_h - ridge_top, -2.5], [-ridge_h - ridge_top, 0], [-ridge_top, ridge_h], [0, ridge_h], [0, -2.5]]);
+            polygon([[-ridge_h * ridge_run - ridge_top, -2.5], [-ridge_h * ridge_run - ridge_top, 0], [-ridge_top, ridge_h], [0, ridge_h], [0, -2.5]]);
 }
 
 // Rows alternate: closed center with wide side gaps, then open center with narrow side gaps.
@@ -111,12 +113,25 @@ module fins() {
     for (k = [-1, 0, 1]) hull() {
         x0 = k * half_w(y0) / 2; x1 = k * half_w(total) / 2;
         translate([x0 - fin_t/2, y0, 1]) cube([fin_t, e, surf(y0) - 1]);
-        translate([x0 + (x1 - x0) * fin_h/fin_len - fin_t/2, y0 + fin_h, 1]) cube([fin_t, e, surf(y0) + fin_h - 1]);
+        translate([x0 + (x1 - x0) * fin_h * ridge_run/fin_len - fin_t/2, y0 + fin_h * ridge_run, 1]) cube([fin_t, e, surf(y0) + fin_h - 1]);
         translate([x1 - fin_t/2, total - e, 1]) cube([fin_t, e, surf(y0) + fin_h - 1]);
     }
 }
 
-module diffuser() { floor_plate(); sleeve(); fan_sides(); ridges(); fins(); }
+// Tilt everything past the elbow upward, hinged where the elbow ends.
+module tilt_up() {
+    t = tan(fan_tilt);
+    multmatrix([[1, 0, 0, 0], [0, 1, 0, 0], [0, t, 1, -t * sleeve_len], [0, 0, 0, 1]]) children();
+}
+module past_elbow() { translate([-150, sleeve_len - e, -50]) cube([300, 300, 300]); }
+
+module diffuser() {
+    sleeve();
+    tilt_up() {
+        intersection() { floor_plate(); past_elbow(); }
+        fan_sides(); ridges(); fins();
+    }
+}
 
 if (print_orientation) translate([0, out_h, 0]) rotate([90, 0, 0]) diffuser();
 else diffuser();
