@@ -74,7 +74,17 @@ c_wall = 4.4;    // wall at the rim, above and below. 2.2x the 2 mm shell, so
                  // about 10x as stiff (thickness cubed)
 c_wall_tip = 2.5;
 
-part = "a"; // [a,b,joint,over,plug]
+// Mesh test: thin wall with finer holes, one piece on the option 2 plug
+n_h = 42;      // wall height above the shoulder
+n_w = 2.5;     // wall thickness behind the holes
+n_pw = 4;      // hole width
+n_pv = 5;      // hole height, measured on the wall
+n_px = 5.9;    // spacing around the wall
+n_py = 5.5;    // row spacing
+n_a = 75;      // upward angle
+n_z0 = 10;     // holes start here, just above the plug's thick wall
+
+part = "a"; // [a,b,joint,over,plug,mesh]
 facets = 88;
 samples = 48;
 
@@ -388,10 +398,46 @@ module joint_plate() {
     translate([R+10,0,h2]) rotate([180,0,0]) joint_upper();
 }
 
-assert(part=="a" || part=="b" || part=="joint" || part=="over" || part=="plug");
+// z = 0 is the top of the tube
+module mesh_cuts() {
+    hs = (n_w*tan(n_a)+n_pv)/2;   // half the height one channel takes up
+    usable = n_h-0.9-n_z0-2*hs;
+    assert(usable>=0);
+    rows = floor(usable/n_py)+1;
+    count = floor(arc1*PI/180*R/n_px);
+    ph = n_pv*cos(n_a);
+    pr = ph*0.22;
+    for(row=[0:rows-1], col=[0:count-1])
+        rotate([0,0,90+rot1-arc1/2+arc1*(col+(row%2==0?0.25:0.75))/count])
+            translate([R-n_w/2,0,n_z0+hs+usable/2+(row-(rows-1)/2)*n_py])
+                rotate([0,90-n_a,0])
+                    linear_extrude(height=(n_w+2)/cos(n_a),center=true)
+                        offset(r=pr,$fn=12) offset(delta=-pr)
+                            polygon([[ph/2,0],[0,n_pw/2],[-ph/2,0],[0,-n_pw/2]]);
+}
+
+module mesh_test() {
+    plug();
+    difference() {
+        union() {
+            difference() {
+                cylinder(h=n_h,r=R);
+                translate([0,0,-eps]) cylinder(h=n_h+2*eps,r=R-w2);
+            }
+            rotate([0,0,90+rot1-(arc1+12)/2])
+                rotate_extrude(angle=arc1+12,convexity=4)
+                    translate([R-n_w,0]) square([n_w-0.3,n_h]);
+        }
+        mesh_cuts();
+    }
+}
+
+assert(part=="a" || part=="b" || part=="joint" || part=="over" || part=="plug" || part=="mesh");
+assert(n_w>=w2 && n_px>n_pw && n_z0>=j_z-j_len);
 assert(j_z-j_len>1 && j_z+j_len+j_t+j_gap+0.3<h2);
 
 if (part=="joint") joint_plate();
+else if (part=="mesh") translate([0,0,n_h]) rotate([180,0,0]) mesh_test();
 else if (part=="over" || part=="plug")
     translate([0,0,j_z]) rotate([180,0,0]) joint_lower();
 else translate([0,0,s_t+drop])

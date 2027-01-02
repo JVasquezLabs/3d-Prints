@@ -4,7 +4,8 @@
 |---|---|
 | `joint_test.stl` | Two-piece test of the tube fit, holes and glue joint. Print this one. |
 | `part_a.stl` | The same test in one piece |
-| `model.scad` | Source. Set `part` to `a`, `b` (full lamp) or `joint`. |
+| `mesh_test.stl` | One-piece light test: 2.5 mm wall, finer 75° holes, on the tapered plug base. Use the settings below with supports off and 6 walls, and don't rotate it. |
+| `model.scad` | Source. Set `part` to `a`, `b` (full lamp), `joint` or `mesh`. |
 
 ## Joint test print settings
 
